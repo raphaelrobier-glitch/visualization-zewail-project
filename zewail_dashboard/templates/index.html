@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zewail City Enterprise Academic Dashboard</title>
+    <!-- amCharts 5 CDN -->
+    <script src="https://cdn.amcharts.com/lib/5/index.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/xy.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/percent.js"></script>
+    <script src="https://cdn.amcharts.com/lib/5/themes/Animated.js"></script>
+    <style>
+        :root {
+            --zc-navy: #0f294a;
+            --zc-teal: #008080;
+            --zc-gold: #d4af37;
+            --bg-light: #f4f6f9;
+            --card-bg: #ffffff;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background-color: var(--bg-light);
+            color: #333;
+        }
+        header {
+            background: linear-gradient(135deg, var(--zc-navy), var(--zc-teal));
+            color: white;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        header h1 { margin: 0; font-size: 1.5rem; }
+        header p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.9; }
+
+        .container {
+            max-width: 1400px;
+            margin: 20px auto;
+            padding: 0 20px;
+        }
+
+        /* KPI Cards */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .kpi-card {
+            background: var(--card-bg);
+            padding: 18px 22px;
+            border-radius: 10px;
+            border-left: 5px solid var(--zc-teal);
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        }
+        .kpi-card h3 { margin: 0; font-size: 0.85rem; color: #666; text-transform: uppercase; }
+        .kpi-card .value { font-size: 1.8rem; font-weight: bold; color: var(--zc-navy); margin-top: 8px; }
+
+        /* Controls Bar */
+        .controls-bar {
+            background: var(--card-bg);
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 25px;
+            align-items: center;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        }
+        .control-group { display: flex; align-items: center; gap: 10px; font-weight: 600; color: var(--zc-navy); }
+        select {
+            padding: 7px 12px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 0.95rem;
+        }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .chart-card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+        }
+        .chart-card h2 {
+            margin: 0 0 12px;
+            font-size: 1.1rem;
+            color: var(--zc-navy);
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+        }
+        .chart-div {
+            width: 100%;
+            height: 360px;
+        }
+        @media (max-width: 960px) {
+            .kpi-grid, .charts-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div>
+        <h1>Zewail City of Science, Technology and Innovation</h1>
+        <p>Academic & Institutional Performance Dashboard (DSAI 203)</p>
+    </div>
+    <div><strong>Academic Year: 2026</strong></div>
+</header>
+
+<div class="container">
+    <!-- KPI Row -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <h3>Total Enrolled Students</h3>
+            <div class="value" id="kpi-students">--</div>
+        </div>
+        <div class="kpi-card">
+            <h3>Academic Programs</h3>
+            <div class="value" id="kpi-programs">--</div>
+        </div>
+        <div class="kpi-card">
+            <h3>University Mean GPA</h3>
+            <div class="value" id="kpi-gpa">--</div>
+        </div>
+        <div class="kpi-card">
+            <h3>Avg. Scholarship Coverage</h3>
+            <div class="value" id="kpi-scholarship">--</div>
+        </div>
+    </div>
+
+    <!-- Interactive Controls -->
+    <div class="controls-bar">
+        <div class="control-group">
+            <label for="schoolSelect">Filter Programs by School:</label>
+            <select id="schoolSelect" onchange="updateProgramsChart()">
+                <option value="All">All Schools</option>
+                <option value="CSAI">Computational Sciences & AI (CSAI)</option>
+                <option value="Engineering">Engineering</option>
+                <option value="Science">Science</option>
+                <option value="Business">Business</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <span>Trend Metric (2022–2026):</span>
+            <label><input type="radio" name="trendMetric" value="students" checked onchange="updateTrendsChart()"> Student Enrollment</label>
+            <label><input type="radio" name="trendMetric" value="research_budget_k" onchange="updateTrendsChart()"> Research Budget ($K)</label>
+        </div>
+
+        <div class="control-group">
+            <label>
+                <input type="checkbox" id="toggleScatter" checked onchange="toggleScatterCard()">
+                Show GPA vs. Graduation Rate Analysis
+            </label>
+        </div>
+    </div>
+
+    <!-- Charts Grid -->
+    <div class="charts-grid">
+        <!-- Chart 1: Donut Chart -->
+        <div class="chart-card">
+            <h2>1. Student Distribution by School</h2>
+            <div id="schoolPieChart" class="chart-div"></div>
+        </div>
+
+        <!-- Chart 2: Clustered Bar Chart -->
+        <div class="chart-card">
+            <h2>2. Program Enrollment & Scholarship Coverage (%)</h2>
+            <div id="programBarChart" class="chart-div"></div>
+        </div>
+
+        <!-- Chart 3: Multi-Line Chart -->
+        <div class="chart-card">
+            <h2>3. Historical Growth Across Schools (2022–2026)</h2>
+            <div id="trendLineChart" class="chart-div"></div>
+        </div>
+
+        <!-- Chart 4: Scatter Plot -->
+        <div class="chart-card" id="scatterCard">
+            <h2>4. Academic Performance: Mean GPA vs. Graduation Rate</h2>
+            <div id="gpaScatterChart" class="chart-div"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Global chart roots to allow clean re-rendering on filter changes
+    let pieRoot, barRoot, lineRoot, scatterRoot;
+
+    // Color Palette matching Zewail City branding
+    const schoolColors = [
+        am5.color(0x0f294a), // Navy
+        am5.color(0x008080), // Teal
+        am5.color(0xd4af37), // Gold
+        am5.color(0xe05a47)  // Coral Accent
+    ];
+
+    // 1. Load School Summary & Render Donut Chart + KPIs
+    async function loadSummaryAndPie() {
+        const res = await fetch('/api/schools_summary');
+        const data = await res.json();
+
+        // Calculate KPIs
+        let totalStudents = 0, totalPrograms = 0, gpaSum = 0, scholSum = 0;
+        data.forEach(d => {
+            totalStudents += d.total_students;
+            totalPrograms += d.program_count;
+            gpaSum += d.mean_gpa;
+            scholSum += d.mean_scholarship;
+        });
+
+        document.getElementById('kpi-students').innerText = totalStudents.toLocaleString();
+        document.getElementById('kpi-programs').innerText = totalPrograms;
+        document.getElementById('kpi-gpa').innerText = (gpaSum / data.length).toFixed(2) + " / 4.0";
+        document.getElementById('kpi-scholarship').innerText = (scholSum / data.length).toFixed(1) + "%";
+
+        // Render Donut Chart
+        if (pieRoot) pieRoot.dispose();
+        pieRoot = am5.Root.new("schoolPieChart");
+        pieRoot.setThemes([am5themes_Animated.new(pieRoot)]);
+
+        let chart = pieRoot.container.children.push(am5percent.PieChart.new(pieRoot, {
+            layout: pieRoot.verticalLayout,
+            innerRadius: am5.percent(50)
+        }));
+
+        let series = chart.series.push(am5percent.PieSeries.new(pieRoot, {
+            valueField: "total_students",
+            categoryField: "school",
+            alignLabels: false
+        }));
+
+        series.get("colors").set("colors", schoolColors);
+        series.labels.template.setAll({ textType: "circular", centerX: 0, centerY: 0, fontSize: 12 });
+        series.data.setAll(data);
+
+        let legend = chart.children.push(am5.Legend.new(pieRoot, {
+            centerX: am5.percent(50),
+            x: am5.percent(50),
+            marginTop: 15
+        }));
+        legend.data.setAll(series.dataItems);
+        series.appear(1000, 100);
+    }
+
+    // 2. Load Programs & Render Clustered Column Chart
+    async function updateProgramsChart() {
+        const selectedSchool = document.getElementById('schoolSelect').value;
+        const res = await fetch(`/api/programs?school=${encodeURIComponent(selectedSchool)}`);
+        const data = await res.json();
+
+        if (barRoot) barRoot.dispose();
+        barRoot = am5.Root.new("programBarChart");
+        barRoot.setThemes([am5themes_Animated.new(barRoot)]);
+
+        let chart = barRoot.container.children.push(am5xy.XYChart.new(barRoot, {
+            panX: true, panY: false, layout: barRoot.verticalLayout
+        }));
+
+        // X Axis (Program Name)
+        let xRenderer = am5xy.AxisRendererX.new(barRoot, { minGridDistance: 20 });
+        xRenderer.labels.template.setAll({ rotation: -35, centerY: am5.p50, centerX: am5.p100, fontSize: 11 });
+        let xAxis = chart.xAxes.push(am5xy.CategoryAxis.new(barRoot, {
+            categoryField: "program_name",
+            renderer: xRenderer
+        }));
+        xAxis.data.setAll(data);
+
+        // Primary Y Axis (Students)
+        let yAxis1 = chart.yAxes.push(am5xy.ValueAxis.new(barRoot, {
+            renderer: am5xy.AxisRendererY.new(barRoot, {})
+        }));
+
+        // Secondary Y Axis (Scholarship %)
+        let yAxis2 = chart.yAxes.push(am5xy.ValueAxis.new(barRoot, {
+            renderer: am5xy.AxisRendererY.new(barRoot, { opposite: true }),
+            min: 0, max: 100
+        }));
+
+        // Series 1: Enrolled Students
+        let series1 = chart.series.push(am5xy.ColumnSeries.new(barRoot, {
+            name: "Enrolled Students",
+            xAxis: xAxis, yAxis: yAxis1,
+            valueYField: "enrolled_students", categoryXField: "program_name",
+            fill: am5.color(0x0f294a),
+            tooltip: am5.Tooltip.new(barRoot, { labelText: "{name}: {valueY}" })
+        }));
+        series1.data.setAll(data);
+
+        // Series 2: Scholarship Percentage
+        let series2 = chart.series.push(am5xy.ColumnSeries.new(barRoot, {
+            name: "Scholarship (%)",
+            xAxis: xAxis, yAxis: yAxis2,
+            valueYField: "scholarship_pct", categoryXField: "program_name",
+            fill: am5.color(0xd4af37),
+            tooltip: am5.Tooltip.new(barRoot, { labelText: "{name}: {valueY}%" })
+        }));
+        series2.data.setAll(data);
+
+        chart.set("cursor", am5xy.XYCursor.new(barRoot, {}));
+        let legend = chart.children.push(am5.Legend.new(barRoot, { centerX: am5.p50, x: am5.p50 }));
+        legend.data.setAll(chart.series.values);
+    }
+
+    // 3. Load Multi-Year Trends & Render Line Chart
+    async function updateTrendsChart() {
+        const metric = document.querySelector('input[name="trendMetric"]:checked').value;
+        const res = await fetch(`/api/trends?metric=${metric}`);
+        const data = await res.json();
+
+        if (lineRoot) lineRoot.dispose();
+        lineRoot = am5.Root.new("trendLineChart");
+        lineRoot.setThemes([am5themes_Animated.new(lineRoot)]);
+
+        let chart = lineRoot.container.children.push(am5xy.XYChart.new(lineRoot, {
+            panX: false, panY: false, layout: lineRoot.verticalLayout
+        }));
+
+        let xAxis = chart.xAxes.push(am5xy.CategoryAxis.new(lineRoot, {
+            categoryField: "year",
+            renderer: am5xy.AxisRendererX.new(lineRoot, { minGridDistance: 30 })
+        }));
+        xAxis.data.setAll(data);
+
+        let yAxis = chart.yAxes.push(am5xy.ValueAxis.new(lineRoot, {
+            renderer: am5xy.AxisRendererY.new(lineRoot, {})
+        }));
+
+        const schools = ["CSAI", "Engineering", "Science", "Business"];
+        schools.forEach((schoolName, idx) => {
+            let series = chart.series.push(am5xy.LineSeries.new(lineRoot, {
+                name: schoolName,
+                xAxis: xAxis, yAxis: yAxis,
+                valueYField: schoolName, categoryXField: "year",
+                stroke: schoolColors[idx], fill: schoolColors[idx],
+                tooltip: am5.Tooltip.new(lineRoot, { labelText: "{name} ({categoryX}): {valueY}" })
+            }));
+            series.strokes.template.setAll({ strokeWidth: 3 });
+            series.bullets.push(() => am5.Bullet.new(lineRoot, {
+                sprite: am5.Circle.new(lineRoot, { radius: 5, fill: series.get("fill") })
+            }));
+            series.data.setAll(data);
+        });
+
+        chart.set("cursor", am5xy.XYCursor.new(lineRoot, {}));
+        let legend = chart.children.push(am5.Legend.new(lineRoot, { centerX: am5.p50, x: am5.p50 }));
+        legend.data.setAll(chart.series.values);
+    }
+
+    // 4. Load Scatter Plot (GPA vs Graduation Rate)
+    async function loadScatterChart() {
+        const res = await fetch('/api/programs?school=All');
+        const data = await res.json();
+
+        if (scatterRoot) scatterRoot.dispose();
+        scatterRoot = am5.Root.new("gpaScatterChart");
+        scatterRoot.setThemes([am5themes_Animated.new(scatterRoot)]);
+
+        let chart = scatterRoot.container.children.push(am5xy.XYChart.new(scatterRoot, {
+            panX: true, panY: true, layout: scatterRoot.verticalLayout
+        }));
+
+        let xAxis = chart.xAxes.push(am5xy.ValueAxis.new(scatterRoot, {
+            min: 3.1, max: 3.7,
+            renderer: am5xy.AxisRendererX.new(scatterRoot, {}),
+            tooltip: am5.Tooltip.new(scatterRoot, {})
+        }));
+
+        let yAxis = chart.yAxes.push(am5xy.ValueAxis.new(scatterRoot, {
+            min: 85, max: 100,
+            renderer: am5xy.AxisRendererY.new(scatterRoot, {}),
+            tooltip: am5.Tooltip.new(scatterRoot, {})
+        }));
+
+        let series = chart.series.push(am5xy.LineSeries.new(scatterRoot, {
+            calculateAggregates: true,
+            xAxis: xAxis, yAxis: yAxis,
+            valueYField: "graduation_rate",
+            valueXField: "avg_gpa",
+            tooltip: am5.Tooltip.new(scatterRoot, {
+                labelText: "[bold]{program_name}[/] ({school})\nGPA: {valueX} | Grad Rate: {valueY}%"
+            })
+        }));
+
+        series.strokes.template.set("visible", false);
+        series.bullets.push(() => am5.Bullet.new(scatterRoot, {
+            sprite: am5.Circle.new(scatterRoot, {
+                radius: 7,
+                fill: am5.color(0x008080),
+                stroke: am5.color(0x0f294a),
+                strokeWidth: 2
+            })
+        }));
+
+        series.data.setAll(data);
+        chart.set("cursor", am5xy.XYCursor.new(scatterRoot, { behavior: "zoomXY" }));
+    }
+
+    // Toggle Checkbox Handler
+    function toggleScatterCard() {
+        const isChecked = document.getElementById('toggleScatter').checked;
+        document.getElementById('scatterCard').style.display = isChecked ? 'block' : 'none';
+    }
+
+    // Initialize Dashboard on Page Load
+    window.onload = () => {
+        loadSummaryAndPie();
+        updateProgramsChart();
+        updateTrendsChart();
+        loadScatterChart();
+    };
+</script>
+</body>
+</html>
